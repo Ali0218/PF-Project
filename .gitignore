@@ -1,0 +1,4 @@
+*.exe
+*.o
+game
+highscores.txt
