@@ -251,3 +251,118 @@ void dropPassenger() {
         }
     }
 }
+int findAutoStep(int &stepRow, int &stepColumn) {
+    bool target[20][20];
+    bool visited[20][20];
+    int previousRow[20][20], previousColumn[20][20];
+    int queueRow[400], queueColumn[400];
+    int row, column, index;
+
+    for (row = 0; row < N; row++) {
+        for (column = 0; column < N; column++) {
+            target[row][column] = false;
+            visited[row][column] = false;
+            previousRow[row][column] = -1;
+            previousColumn[row][column] = -1;
+        }
+    }
+
+    if (carriedIndex != -1) {
+        target[pass[carriedIndex].dr][pass[carriedIndex].dc] = true;
+    } else {
+        for (index = 0; index < MAXPASS; index++) {
+            if (pass[index].active && pass[index].waiting) {
+                int rowStep[4] = {-1, 1, 0, 0};
+                int columnStep[4] = {0, 0, -1, 1};
+                for (int direction = 0; direction < 4; direction++) {
+                    int nearRow = pass[index].r + rowStep[direction];
+                    int nearColumn = pass[index].c + columnStep[direction];
+                    if (nearRow < 0 || nearRow >= N || nearColumn < 0 || nearColumn >= N) continue;
+                    if (board[nearRow][nearColumn] != 0) continue;
+                    target[nearRow][nearColumn] = true;
+                }
+            }
+        }
+    }
+
+    int head = 0, tail = 0;
+    queueRow[tail] = taxiR; queueColumn[tail] = taxiC; tail++;
+    visited[taxiR][taxiC] = true;
+    int foundRow = -1, foundColumn = -1;
+
+    int rowStep[4] = {-1, 1, 0, 0};
+    int columnStep[4] = {0, 0, -1, 1};
+    while (head < tail) {
+        row = queueRow[head]; column = queueColumn[head]; head++;
+        if (target[row][column] && !(row == taxiR && column == taxiC)) {
+            foundRow = row; foundColumn = column;
+            break;
+        }
+        for (int direction = 0; direction < 4; direction++) {
+            int newRow = row + rowStep[direction];
+            int newColumn = column + columnStep[direction];
+            if (newRow < 0 || newRow >= N || newColumn < 0 || newColumn >= N) continue;
+            if (visited[newRow][newColumn]) continue;
+            if (board[newRow][newColumn] != 0) continue;
+            if (carAt(newRow, newColumn) != -1) continue;
+            if (waitingPassengerAt(newRow, newColumn) != -1) continue;
+            visited[newRow][newColumn] = true;
+            previousRow[newRow][newColumn] = row;
+            previousColumn[newRow][newColumn] = column;
+            queueRow[tail] = newRow; queueColumn[tail] = newColumn; tail++;
+        }
+    }
+
+    if (foundRow == -1) return 0;
+
+    int currentRow = foundRow, currentColumn = foundColumn;
+    while (true) {
+        int parentRow = previousRow[currentRow][currentColumn];
+        int parentColumn = previousColumn[currentRow][currentColumn];
+        if (parentRow == taxiR && parentColumn == taxiC) break;
+        if (parentRow < 0 || parentColumn < 0) return 0;
+        currentRow = parentRow; currentColumn = parentColumn;
+    }
+    stepRow = currentRow - taxiR;
+    stepColumn = currentColumn - taxiC;
+    return 1;
+}
+void endGame() {
+    state = OVER;
+    cout << "game over, score = " << score << endl;
+    updateLeaderboard(playerName, score);
+}
+
+void cleanup() {
+    if (cars != NULL) { delete[] cars; cars = NULL; }
+    if (pass != NULL) { delete[] pass; pass = NULL; }
+}
+
+void drawStick(int centerX, int centerY) {
+    DrawCircle(centerX, centerY + 9, 5, colors[BLACK]);
+    DrawLine(centerX, centerY + 4, centerX, centerY - 6, 2, colors[BLACK]);
+    DrawLine(centerX - 7, centerY + 1, centerX + 7, centerY + 1, 2, colors[BLACK]);
+    DrawLine(centerX, centerY - 6, centerX - 6, centerY - 14, 2, colors[BLACK]);
+    DrawLine(centerX, centerY - 6, centerX + 6, centerY - 14, 2, colors[BLACK]);
+}
+
+void drawPassenger(int row, int column) {
+    int centerX = cellX(column) + CELL / 2;
+    int centerY = cellY(row) + CELL / 2;
+    drawStick(centerX, centerY);
+}
+
+void drawTaxi() {
+    int pixelX = cellX(taxiC);
+    int pixelY = cellY(taxiR);
+    float* taxiPaint = colors[RED];
+    if (taxiColor == 1) taxiPaint = colors[YELLOW];
+    DrawRoundRect(pixelX + 3, pixelY + 7, 30, 22, taxiPaint, 5);
+    DrawRectangle(pixelX + 10, pixelY + 19, 16, 7, colors[SKY_BLUE]);
+    DrawCircle(pixelX + 10, pixelY + 8, 5, colors[BLACK]);
+    DrawCircle(pixelX + 26, pixelY + 8, 5, colors[BLACK]);
+
+    if (carriedIndex != -1) {
+        DrawString(pixelX + 12, pixelY + 30, "P", colors[HOT_PINK]);
+    }
+}
