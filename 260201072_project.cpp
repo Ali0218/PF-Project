@@ -327,3 +327,42 @@ int findAutoStep(int &stepRow, int &stepColumn) {
     stepColumn = currentColumn - taxiC;
     return 1;
 }
+void endGame() {
+    state = OVER;
+    cout << "game over, score = " << score << endl;
+    updateLeaderboard(playerName, score);
+}
+
+void cleanup() {
+    if (cars != NULL) { delete[] cars; cars = NULL; }
+    if (pass != NULL) { delete[] pass; pass = NULL; }
+}
+
+void drawStick(int centerX, int centerY) {
+    DrawCircle(centerX, centerY + 9, 5, colors[BLACK]);
+    DrawLine(centerX, centerY + 4, centerX, centerY - 6, 2, colors[BLACK]);
+    DrawLine(centerX - 7, centerY + 1, centerX + 7, centerY + 1, 2, colors[BLACK]);
+    DrawLine(centerX, centerY - 6, centerX - 6, centerY - 14, 2, colors[BLACK]);
+    DrawLine(centerX, centerY - 6, centerX + 6, centerY - 14, 2, colors[BLACK]);
+}
+
+void drawPassenger(int row, int column) {
+    int centerX = cellX(column) + CELL / 2;
+    int centerY = cellY(row) + CELL / 2;
+    drawStick(centerX, centerY);
+}
+
+void drawTaxi() {
+    int pixelX = cellX(taxiC);
+    int pixelY = cellY(taxiR);
+    float* taxiPaint = colors[RED];
+    if (taxiColor == 1) taxiPaint = colors[YELLOW];
+    DrawRoundRect(pixelX + 3, pixelY + 7, 30, 22, taxiPaint, 5);
+    DrawRectangle(pixelX + 10, pixelY + 19, 16, 7, colors[SKY_BLUE]);
+    DrawCircle(pixelX + 10, pixelY + 8, 5, colors[BLACK]);
+    DrawCircle(pixelX + 26, pixelY + 8, 5, colors[BLACK]);
+
+    if (carriedIndex != -1) {
+        DrawString(pixelX + 12, pixelY + 30, "P", colors[HOT_PINK]);
+    }
+}
