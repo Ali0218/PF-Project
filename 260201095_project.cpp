@@ -182,3 +182,79 @@ void placeObstacles() {
         }
     }
 }
+int carAt(int row, int column) {
+    for (int index = 0; index < carCount; index++) {
+        if (cars[index].r == row && cars[index].c == column) return index;
+    }
+    return -1;
+}
+
+void addCar() {
+    if (carCount >= MAXCARS) return;
+    int tries = 0;
+    while (tries < 1000) {
+        tries++;
+        int row = rand() % N;
+        int column = rand() % N;
+        if (board[row][column] != 0) continue;
+        if (row == taxiR && column == taxiC) continue;
+        if (carAt(row, column) != -1) continue;
+        if (waitingPassengerAt(row, column) != -1) continue;
+        Car* newCar = &cars[carCount];
+        newCar->r = row;
+        newCar->c = column;
+        int direction = rand() % 4;
+        if (direction == 0) { newCar->dr = -1; newCar->dc = 0; }
+        else if (direction == 1) { newCar->dr = 1; newCar->dc = 0; }
+        else if (direction == 2) { newCar->dr = 0; newCar->dc = -1; }
+        else { newCar->dr = 0; newCar->dc = 1; }
+        newCar->col = carColors[rand() % 8];
+        newCar->moveCount = 0;
+        carCount++;
+        return;
+    }
+}
+
+bool canCarGo(int row, int column, int self) {
+    if (row < 0 || row >= N || column < 0 || column >= N) return false;
+    if (board[row][column] != 0) return false;
+    if (row == taxiR && column == taxiC) return false;
+    if (waitingPassengerAt(row, column) != -1) return false;
+    for (int index = 0; index < carCount; index++) {
+        if (index == self) continue;
+        if (cars[index].r == row && cars[index].c == column) return false;
+    }
+    return true;
+}
+
+void moveCars() {
+    for (int index = 0; index < carCount; index++) {
+        Car* car = &cars[index];
+        car->moveCount++;
+        if (car->moveCount < carDelay) continue;
+        car->moveCount = 0;
+
+        bool moved = false;
+        int newRow = car->r + car->dr;
+        int newColumn = car->c + car->dc;
+        if (canCarGo(newRow, newColumn, index)) {
+            car->r = newRow; car->c = newColumn; moved = true;
+        }
+        if (!moved) {
+            for (int attempt = 0; attempt < 8; attempt++) {
+                int direction = rand() % 4;
+                int rowMove = 0, columnMove = 0;
+                if (direction == 0) rowMove = -1;
+                else if (direction == 1) rowMove = 1;
+                else if (direction == 2) columnMove = -1;
+                else columnMove = 1;
+                if (canCarGo(car->r + rowMove, car->c + columnMove, index)) {
+                    car->dr = rowMove; car->dc = columnMove;
+                    car->r += rowMove; car->c += columnMove;
+                    moved = true;
+                    break;
+                }
+            }
+        }
+    }
+}
