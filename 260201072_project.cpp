@@ -8,6 +8,7 @@
 #include <cstdlib>
 using namespace std;
 
+// constants defined in the other file
 extern const int N;
 extern const int CELL;
 extern const int BX;
@@ -18,6 +19,7 @@ extern const int MAXCARS;
 
 extern int board[20][20];
 
+//  information of the car
 struct Car {
     int r, c;
     int dr, dc;
@@ -25,6 +27,7 @@ struct Car {
     int moveCount;
 };
 
+//  information of the passenger
 struct Passenger {
     int r, c;
     int dr, dc;
@@ -63,9 +66,12 @@ void addCar();
 int carAt(int row, int column);
 void updateLeaderboard(string playerNameText, int finalScore);
 
+//  converts column number to screen X
 inline int cellX(int column) { return BX + column * CELL; }
+//  converts row number to screen Y
 inline int cellY(int row) { return BY + (N - 1 - row) * CELL; }
 
+//  returns passenger number at this cell, -1 if none
 int waitingPassengerAt(int row, int column) {
     for (int index = 0; index < MAXPASS; index++) {
         if (pass[index].active && pass[index].waiting && pass[index].r == row && pass[index].c == column) return index;
@@ -73,6 +79,7 @@ int waitingPassengerAt(int row, int column) {
     return -1;
 }
 
+// counts passengers waiting for a taxi
 int countWaiting() {
     int total = 0;
     for (int index = 0; index < MAXPASS; index++)
@@ -80,6 +87,7 @@ int countWaiting() {
     return total;
 }
 
+// checks if this cell is free
 bool canWalkCell(int row, int column) {
     if (row < 0 || row >= N || column < 0 || column >= N) return false;
     if (board[row][column] != 0) return false;
@@ -87,6 +95,8 @@ bool canWalkCell(int row, int column) {
     if (waitingPassengerAt(row, column) != -1) return false;
     return true;
 }
+
+//  spawn a new passenger on random free road
 void spawnPassenger() {
     int slot = -1;
     for (int index = 0; index < MAXPASS; index++) {
@@ -113,6 +123,7 @@ void spawnPassenger() {
     }
 }
 
+//  resets everything for a new game
 void initGame() {
     cout << "starting new game, " << playerName << endl;
     genBoard();
@@ -154,6 +165,8 @@ void initGame() {
     for (int index = 0; index < 5; index++) addCar();
     for (int index = 0; index < 4; index++) spawnPassenger();
 }
+
+//  gives 1 point when a car is beside the taxi
 void checkOvertake(int rowMove, int columnMove) {
     if (overtakeCool > 0) return;
     bool sawCar = false;
@@ -174,6 +187,7 @@ void checkOvertake(int rowMove, int columnMove) {
     }
 }
 
+//  moves the taxi and cuts points on hitting something
 void tryMovePlayer(int rowMove, int columnMove) {
     lastTaxiTick = tick;
     int newRow = taxiR + rowMove;
@@ -205,6 +219,7 @@ void tryMovePlayer(int rowMove, int columnMove) {
     checkOvertake(rowMove, columnMove);
 }
 
+//  picks a nearby passenger and sets a random destination
 bool pickupPassenger() {
     if (carriedIndex != -1) return false;
     int rowStep[4] = {-1, 1, 0, 0};
@@ -234,6 +249,7 @@ bool pickupPassenger() {
     return false;
 }
 
+//  drops passenger at destnation and adds 10 points
 void dropPassenger() {
     if (carriedIndex == -1) return;
     int passengerIndex = carriedIndex;
@@ -251,6 +267,8 @@ void dropPassenger() {
         }
     }
 }
+
+//  finds the next step of shortest path (BFS) for auto mode
 int findAutoStep(int &stepRow, int &stepColumn) {
     bool target[20][20];
     bool visited[20][20];
@@ -327,17 +345,21 @@ int findAutoStep(int &stepRow, int &stepColumn) {
     stepColumn = currentColumn - taxiC;
     return 1;
 }
+
+//  ends the game and updates high scores
 void endGame() {
     state = OVER;
     cout << "game over, score = " << score << endl;
     updateLeaderboard(playerName, score);
 }
 
+//  free dynamic memory
 void cleanup() {
     if (cars != NULL) { delete[] cars; cars = NULL; }
     if (pass != NULL) { delete[] pass; pass = NULL; }
 }
 
+//  draws a stick figure 
 void drawStick(int centerX, int centerY) {
     DrawCircle(centerX, centerY + 9, 5, colors[BLACK]);
     DrawLine(centerX, centerY + 4, centerX, centerY - 6, 2, colors[BLACK]);
@@ -346,12 +368,14 @@ void drawStick(int centerX, int centerY) {
     DrawLine(centerX, centerY - 6, centerX + 6, centerY - 14, 2, colors[BLACK]);
 }
 
+//  draws a passenger in its cell
 void drawPassenger(int row, int column) {
     int centerX = cellX(column) + CELL / 2;
     int centerY = cellY(row) + CELL / 2;
     drawStick(centerX, centerY);
 }
 
+//  draws the player's taxi
 void drawTaxi() {
     int pixelX = cellX(taxiC);
     int pixelY = cellY(taxiR);

@@ -9,6 +9,7 @@
 #include <cstdlib>
 using namespace std;
 
+//  fixed values of the game
 extern const int N = 20;
 extern const int CELL = 36;
 extern const int BX = 20;
@@ -43,6 +44,7 @@ Passenger* pass = NULL;
 int carCount = 0;
 int carriedIndex = -1;
 
+//  screens of the game
 const int MENU = 0;
 const int BOARDVIEW = 1;
 const int COLOR = 2;
@@ -94,6 +96,7 @@ void drawTaxi();
 inline int cellX(int column) { return BX + column * CELL; }
 inline int cellY(int row) { return BY + (N - 1 - row) * CELL; }
 
+//  count roads and cells reachable from top left
 int countReachable() {
     bool visited[N][N];
     int queueRow[400], queueColumn[400];
@@ -121,6 +124,7 @@ int countReachable() {
     return total;
 }
 
+//  makes a random board with all roads connected
 void genBoard() {
     int row, column, tries;
     bool boardReady = false;
@@ -165,6 +169,7 @@ void genBoard() {
     cout << "board made in " << attempt << " tries, roads = " << roadCount << endl;
 }
 
+//  places trees and boxes on roads
 void placeObstacles() {
     int placed = 0;
     int tries = 0;
@@ -184,6 +189,8 @@ void placeObstacles() {
         }
     }
 }
+
+//  returns car number at this cell, -1 if none
 int carAt(int row, int column) {
     for (int index = 0; index < carCount; index++) {
         if (cars[index].r == row && cars[index].c == column) return index;
@@ -191,6 +198,7 @@ int carAt(int row, int column) {
     return -1;
 }
 
+//  add a new car on random free road
 void addCar() {
     if (carCount >= MAXCARS) return;
     int tries = 0;
@@ -217,6 +225,7 @@ void addCar() {
     }
 }
 
+//  checks if a car can move to this cell
 bool canCarGo(int row, int column, int self) {
     if (row < 0 || row >= N || column < 0 || column >= N) return false;
     if (board[row][column] != 0) return false;
@@ -229,6 +238,7 @@ bool canCarGo(int row, int column, int self) {
     return true;
 }
 
+//  moves all cars
 void moveCars() {
     for (int index = 0; index < carCount; index++) {
         Car* car = &cars[index];
@@ -260,6 +270,8 @@ void moveCars() {
         }
     }
 }
+
+//  sorts scores from high to low
 void sortLeaderboard() {
     for (int i = 0; i < hsCount - 1; i++) {
         for (int j = 0; j < hsCount - 1 - i; j++) {
@@ -275,6 +287,7 @@ void sortLeaderboard() {
     }
 }
 
+//  reads high scores from file
 void loadLeaderboard() {
     hsCount = 0;
     for (int index = 0; index < 5; index++) {
@@ -303,6 +316,7 @@ void loadLeaderboard() {
     sortLeaderboard();
 }
 
+//  Writes high scores to file
 void saveLeaderboard() {
     ofstream outputFile("highscores.txt");
     if (!outputFile) {
@@ -315,6 +329,7 @@ void saveLeaderboard() {
     outputFile.close();
 }
 
+//  adds the scores if it is in top 5
 void updateLeaderboard(string playerNameText, int finalScore) {
     if (playerNameText == "") playerNameText = "Player";
     bool qualify = false;
@@ -334,6 +349,8 @@ void updateLeaderboard(string playerNameText, int finalScore) {
         cout << "new high score saved!" << endl;
     }
 }
+
+//  draws roads, buildings, obstacles and destination
 void drawBoard() {
     for (int row = 0; row < N; row++) {
         for (int column = 0; column < N; column++) {
@@ -375,6 +392,7 @@ void drawBoard() {
     }
 }
 
+//  draws one car
 void drawCar(Car* car) {
     int pixelX = cellX(car->c);
     int pixelY = cellY(car->r);
@@ -384,6 +402,7 @@ void drawCar(Car* car) {
     DrawCircle(pixelX + 26, pixelY + 9, 4, colors[BLACK]);
 }
 
+//  draws name, score, time and controls
 void drawHUD() {
     DrawRectangle(752, 30, 258, 790, colors[DARK_SLATE_GRAY]);
     int textX = 762;
@@ -422,6 +441,7 @@ void drawHUD() {
     DrawString(textX, textY, "ESC = quit to menu", colors[LIGHT_GRAY]); textY -= 24;
 }
 
+//  draws the current screen
 void GameDisplay() {
     glClearColor(0.05, 0.05, 0.12, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -481,6 +501,8 @@ void GameDisplay() {
 
     glutSwapBuffers();
 }
+
+//  handles arrow keys
 void NonPrintableKeys(int key, int mouseX, int mouseY) {
     if (state == PLAY) {
         if (key == GLUT_KEY_LEFT) { pendingR = 0; pendingC = -1; }
@@ -491,6 +513,7 @@ void NonPrintableKeys(int key, int mouseX, int mouseY) {
     glutPostRedisplay();
 }
 
+//  handles menu keys, name typing, space and auto mode
 void PrintableKeys(unsigned char key, int mouseX, int mouseY) {
     if (key == KEY_ESC) {
         if (state == MENU) {
@@ -540,6 +563,7 @@ void PrintableKeys(unsigned char key, int mouseX, int mouseY) {
     glutPostRedisplay();
 }
 
+//  runs every 50ms: moves cars and taxi, counts time
 void Timer(int unused) {
     tick++;
 
@@ -602,6 +626,7 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
+//  program starts here
 int main(int argc, char* argv[]) {
     int windowWidth = 1020;
     int windowHeight = 840;
