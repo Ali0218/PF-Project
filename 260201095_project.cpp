@@ -258,3 +258,224 @@ void moveCars() {
         }
     }
 }
+void sortLeaderboard() {
+    for (int i = 0; i < hsCount - 1; i++) {
+        for (int j = 0; j < hsCount - 1 - i; j++) {
+            if (hsScores[j] < hsScores[j + 1]) {
+                int tempScore = hsScores[j];
+                hsScores[j] = hsScores[j + 1];
+                hsScores[j + 1] = tempScore;
+                string tempName = hsNames[j];
+                hsNames[j] = hsNames[j + 1];
+                hsNames[j + 1] = tempName;
+            }
+        }
+    }
+}
+
+void loadLeaderboard() {
+    hsCount = 0;
+    for (int index = 0; index < 5; index++) {
+        hsNames[index] = "";
+        hsScores[index] = 0;
+    }
+    ifstream inputFile("highscores.txt");
+    if (!inputFile) {
+        cout << "highscores.txt not found, empty leaderboard" << endl;
+        return;
+    }
+    int savedScore;
+    string line;
+    while (hsCount < 5 && (inputFile >> savedScore)) {
+        getline(inputFile, line);
+        int position = 0;
+        while (position < (int)line.size() && (line[position] == ' ' || line[position] == '\t' || line[position] == '\r')) position++;
+        string savedName = line.substr(position);
+        if (savedName.size() > 0) {
+            hsScores[hsCount] = savedScore;
+            hsNames[hsCount] = savedName;
+            hsCount++;
+        }
+    }
+    inputFile.close();
+    sortLeaderboard();
+}
+
+void saveLeaderboard() {
+    ofstream outputFile("highscores.txt");
+    if (!outputFile) {
+        cout << "could not open highscores.txt for writing" << endl;
+        return;
+    }
+    for (int index = 0; index < hsCount; index++) {
+        outputFile << hsScores[index] << " " << hsNames[index] << endl;
+    }
+    outputFile.close();
+}
+
+void updateLeaderboard(string playerNameText, int finalScore) {
+    if (playerNameText == "") playerNameText = "Player";
+    bool qualify = false;
+    if (hsCount < 5) {
+        hsScores[hsCount] = finalScore;
+        hsNames[hsCount] = playerNameText;
+        hsCount++;
+        qualify = true;
+    } else if (finalScore > hsScores[4]) {
+        hsScores[4] = finalScore;
+        hsNames[4] = playerNameText;
+        qualify = true;
+    }
+    if (qualify) {
+        sortLeaderboard();
+        saveLeaderboard();
+        cout << "new high score saved!" << endl;
+    }
+}
+void drawBoard() {
+    for (int row = 0; row < N; row++) {
+        for (int column = 0; column < N; column++) {
+            int pixelX = cellX(column);
+            int pixelY = cellY(row);
+            if (board[row][column] == 0) {
+                DrawSquare(pixelX, pixelY, CELL, colors[WHITE]);
+                if ((row + column) % 2 == 0) {
+                    DrawSquare(pixelX + CELL / 2 - 1, pixelY + CELL / 2 - 1, 2, colors[LIGHT_GRAY]);
+                }
+            } else if (board[row][column] == 1) {
+                DrawSquare(pixelX, pixelY, CELL, colors[BLACK]);
+                DrawSquare(pixelX + 5, pixelY + 5, 7, ((row + column) % 3 == 0) ? colors[GOLD] : colors[DIM_GRAY]);
+                DrawSquare(pixelX + 20, pixelY + 5, 7, colors[DIM_GRAY]);
+                DrawSquare(pixelX + 5, pixelY + 20, 7, ((row * column) % 4 == 0) ? colors[GOLD] : colors[DIM_GRAY]);
+                DrawSquare(pixelX + 20, pixelY + 20, 7, colors[DIM_GRAY]);
+            } else if (board[row][column] == 2) {
+                DrawSquare(pixelX, pixelY, CELL, colors[WHITE]);
+                DrawRectangle(pixelX + 15, pixelY + 4, 6, 12, colors[SADDLE_BROWN]);
+                DrawCircle(pixelX + 18, pixelY + 22, 8, colors[DARK_GREEN]);
+                DrawCircle(pixelX + 12, pixelY + 18, 6, colors[FOREST_GREEN]);
+                DrawCircle(pixelX + 24, pixelY + 18, 6, colors[FOREST_GREEN]);
+            } else if (board[row][column] == 3) {
+                DrawSquare(pixelX, pixelY, CELL, colors[WHITE]);
+                DrawSquare(pixelX + 6, pixelY + 6, 24, colors[PERU]);
+                DrawLine(pixelX + 6, pixelY + 6, pixelX + 30, pixelY + 30, 2, colors[SADDLE_BROWN]);
+                DrawLine(pixelX + 6, pixelY + 30, pixelX + 30, pixelY + 6, 2, colors[SADDLE_BROWN]);
+            }
+        }
+    }
+
+    if (carriedIndex != -1) {
+        int row = pass[carriedIndex].dr;
+        int column = pass[carriedIndex].dc;
+        int pixelX = cellX(column);
+        int pixelY = cellY(row);
+        DrawSquare(pixelX + 2, pixelY + 2, CELL - 4, colors[GREEN]);
+        DrawSquare(pixelX + 10, pixelY + 10, CELL - 20, colors[LIME_GREEN]);
+    }
+}
+
+void drawCar(Car* car) {
+    int pixelX = cellX(car->c);
+    int pixelY = cellY(car->r);
+    DrawRoundRect(pixelX + 4, pixelY + 8, 28, 20, colors[car->col], 4);
+    DrawRectangle(pixelX + 11, pixelY + 19, 14, 6, colors[LIGHT_CYAN]);
+    DrawCircle(pixelX + 10, pixelY + 9, 4, colors[BLACK]);
+    DrawCircle(pixelX + 26, pixelY + 9, 4, colors[BLACK]);
+}
+
+void drawHUD() {
+    DrawRectangle(752, 30, 258, 790, colors[DARK_SLATE_GRAY]);
+    int textX = 762;
+    int textY = 790;
+    DrawString(textX, textY, "RUSH HOUR", colors[GOLD]); textY -= 32;
+    DrawString(textX, textY, "Name: " + playerName, colors[MISTY_ROSE]); textY -= 26;
+    if (taxiColor == 1) DrawString(textX, textY, "Taxi: Yellow", colors[YELLOW]);
+    else DrawString(textX, textY, "Taxi: Red", colors[RED]);
+    textY -= 26;
+    DrawString(textX, textY, "Score: " + Num2Str(score), colors[WHITE]); textY -= 26;
+    int totalSeconds = (timeLeft * 50) / 1000;
+    if (totalSeconds < 0) totalSeconds = 0;
+    int minutes = totalSeconds / 60;
+    int seconds = totalSeconds % 60;
+    string timeText = Num2Str(minutes) + ":";
+    if (seconds < 10) timeText += "0";
+    timeText += Num2Str(seconds);
+    DrawString(textX, textY, "Time: " + timeText, colors[ORANGE]); textY -= 26;
+    DrawString(textX, textY, "Delivered: " + Num2Str(dropped), colors[LIME_GREEN]); textY -= 26;
+    DrawString(textX, textY, "Waiting: " + Num2Str(countWaiting()), colors[WHITE]); textY -= 26;
+    DrawString(textX, textY, "Cars: " + Num2Str(carCount), colors[WHITE]); textY -= 26;
+    if (autoMode) DrawString(textX, textY, "Mode: AUTO", colors[AQUA]);
+    else DrawString(textX, textY, "Mode: MANUAL", colors[WHITE]);
+    textY -= 26;
+
+    if (carriedIndex != -1) {
+        DrawString(textX, textY, "Drop at GREEN", colors[GREEN]); textY -= 26;
+    } else {
+        DrawString(textX, textY, "Pick passenger", colors[MISTY_ROSE]); textY -= 26;
+    }
+
+    textY -= 14;
+    DrawString(textX, textY, "Arrows = move", colors[LIGHT_GRAY]); textY -= 24;
+    DrawString(textX, textY, "Space = pick/drop", colors[LIGHT_GRAY]); textY -= 24;
+    DrawString(textX, textY, "A = auto on/off", colors[LIGHT_GRAY]); textY -= 24;
+    DrawString(textX, textY, "ESC = quit to menu", colors[LIGHT_GRAY]); textY -= 24;
+}
+
+void GameDisplay() {
+    glClearColor(0.05, 0.05, 0.12, 1.0);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    if (state == MENU) {
+        DrawString(330, 700, "RUSH HOUR", colors[GOLD]);
+        DrawString(300, 650, "Semester Project CS07", colors[MISTY_ROSE]);
+        DrawString(330, 520, "1. Start Game", colors[WHITE]);
+        DrawString(330, 470, "2. Leader Board", colors[WHITE]);
+        DrawString(330, 420, "3. Exit", colors[WHITE]);
+        DrawString(300, 300, "Press a number key", colors[LIGHT_GRAY]);
+    } else if (state == BOARDVIEW) {
+        DrawString(330, 730, "LEADER BOARD", colors[GOLD]);
+        if (hsCount == 0) {
+            DrawString(350, 620, "No scores yet", colors[MISTY_ROSE]);
+        } else {
+            int textY = 650;
+            for (int index = 0; index < hsCount; index++) {
+                DrawString(340, textY, Num2Str(index + 1) + ". " + hsNames[index] + " - " + Num2Str(hsScores[index]), colors[WHITE]);
+                textY -= 45;
+            }
+        }
+        DrawString(330, 260, "Press Enter to go back", colors[LIGHT_GRAY]);
+    } else if (state == COLOR) {
+        DrawString(300, 680, "SELECT TAXI COLOR", colors[GOLD]);
+        DrawString(350, 570, "Y = Yellow taxi (fast)", colors[YELLOW]);
+        DrawString(350, 520, "R = Red taxi (slow)", colors[RED]);
+        DrawString(350, 470, "A = Random color", colors[WHITE]);
+        DrawString(300, 320, "Yellow is faster but loses more", colors[LIGHT_GRAY]);
+        DrawString(300, 290, "points on obstacles.", colors[LIGHT_GRAY]);
+    } else if (state == NAME) {
+        DrawString(320, 650, "ENTER YOUR NAME", colors[GOLD]);
+        DrawString(320, 560, playerName + "_", colors[WHITE]);
+        DrawString(320, 400, "Type name, then press Enter", colors[LIGHT_GRAY]);
+        DrawString(320, 360, "Max 14 characters", colors[LIGHT_GRAY]);
+    } else if (state == PLAY) {
+        drawBoard();
+        for (int index = 0; index < MAXPASS; index++) {
+            if (pass[index].active && pass[index].waiting) {
+                drawPassenger(pass[index].r, pass[index].c);
+            }
+        }
+        for (int index = 0; index < carCount; index++) {
+            drawCar(&cars[index]);
+        }
+        drawTaxi();
+        drawHUD();
+    } else if (state == OVER) {
+        DrawString(330, 680, "GAME OVER", colors[GOLD]);
+        DrawString(330, 600, "Name: " + playerName, colors[MISTY_ROSE]);
+        DrawString(330, 550, "Final Score: " + Num2Str(score), colors[WHITE]);
+        DrawString(330, 500, "Passengers delivered: " + Num2Str(dropped), colors[WHITE]);
+        if (score >= 100) DrawString(400, 420, "YOU WIN!", colors[LIME_GREEN]);
+        else DrawString(360, 420, "YOU LOSE, need 100 points", colors[RED]);
+        DrawString(340, 280, "Press Enter for menu", colors[LIGHT_GRAY]);
+    }
+
+    glutSwapBuffers();
+}
