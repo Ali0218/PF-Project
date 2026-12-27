@@ -479,3 +479,149 @@ void GameDisplay() {
 
     glutSwapBuffers();
 }
+void NonPrintableKeys(int key, int mouseX, int mouseY) {
+    if (state == PLAY) {
+        if (key == GLUT_KEY_LEFT) { pendingR = 0; pendingC = -1; }
+        else if (key == GLUT_KEY_RIGHT) { pendingR = 0; pendingC = 1; }
+        else if (key == GLUT_KEY_UP) { pendingR = -1; pendingC = 0; }
+        else if (key == GLUT_KEY_DOWN) { pendingR = 1; pendingC = 0; }
+    }
+    glutPostRedisplay();
+}
+
+void PrintableKeys(unsigned char key, int mouseX, int mouseY) {
+    if (key == KEY_ESC) {
+        if (state == MENU) {
+            cleanup();
+            exit(0);
+        } else if (state == PLAY) {
+            state = MENU;
+            return;
+        }
+    }
+
+    if (state == MENU) {
+        if (key == '1') state = COLOR;
+        else if (key == '2') { loadLeaderboard(); state = BOARDVIEW; }
+        else if (key == '3') { cleanup(); exit(0); }
+    } else if (state == BOARDVIEW) {
+        if (key == 13 || key == 10) state = MENU;
+    } else if (state == COLOR) {
+        if (key == 'y' || key == 'Y') { taxiColor = 1; playerName = ""; state = NAME; }
+        else if (key == 'r' || key == 'R') { taxiColor = 0; playerName = ""; state = NAME; }
+        else if (key == 'a' || key == 'A') { taxiColor = rand() % 2; playerName = ""; state = NAME; }
+    } else if (state == NAME) {
+        if (key == 13 || key == 10) {
+            if (playerName.size() == 0) playerName = "Player";
+            initGame();
+            state = PLAY;
+        } else if (key == 8) {
+            if (playerName.size() > 0)
+                playerName = playerName.substr(0, playerName.size() - 1);
+        } else if (key >= 32 && key < 127) {
+            if (playerName.size() < 14)
+                playerName += (char)key;
+        }
+    } else if (state == PLAY) {
+        if (key == ' ') {
+            if (carriedIndex == -1) pickupPassenger();
+            else dropPassenger();
+        } else if (key == 'a' || key == 'A') {
+            autoMode = !autoMode;
+            autoWait = 0;
+            cout << "auto mode = " << autoMode << endl;
+        }
+    } else if (state == OVER) {
+        if (key == 13 || key == 10) state = MENU;
+    }
+
+    glutPostRedisplay();
+}
+
+void Timer(int unused) {
+    tick++;
+
+    if (state == PLAY) {
+        timeLeft--;
+        if (overtakeCool > 0) overtakeCool--;
+
+        moveCars();
+
+        if (tick - lastTaxiTick >= taxiDelay) {
+            if (autoMode) {
+                if (carriedIndex == -1) {
+                    bool picked = false;
+                    int rowStep[4] = {-1, 1, 0, 0};
+                    int columnStep[4] = {0, 0, -1, 1};
+                    for (int direction = 0; direction < 4; direction++) {
+                        if (waitingPassengerAt(taxiR + rowStep[direction], taxiC + columnStep[direction]) != -1) {
+                            pickupPassenger();
+                            picked = true;
+                            break;
+                        }
+                    }
+                    if (!picked) {
+                        int stepRow = 0, stepColumn = 0;
+                        if (findAutoStep(stepRow, stepColumn)) tryMovePlayer(stepRow, stepColumn);
+                    }
+                } else {
+                    if (taxiR == pass[carriedIndex].dr && taxiC == pass[carriedIndex].dc) {
+                        dropPassenger();
+                    } else {
+                        int stepRow = 0, stepColumn = 0;
+                        if (findAutoStep(stepRow, stepColumn)) tryMovePlayer(stepRow, stepColumn);
+                    }
+                }
+            } else {
+                if (pendingR != 0 || pendingC != 0) {
+                    tryMovePlayer(pendingR, pendingC);
+                    pendingR = 0;
+                    pendingC = 0;
+                }
+            }
+        }
+
+        if (timeLeft <= 0) endGame();
+    }
+
+    glutTimerFunc(50, Timer, 0);
+    glutPostRedisplay();
+}
+
+void MouseMoved(int mouseX, int mouseY) { glutPostRedisplay(); }
+void MousePressedAndMoved(int mouseX, int mouseY) { glutPostRedisplay(); }
+void MouseClicked(int button, int buttonState, int mouseX, int mouseY) { glutPostRedisplay(); }
+
+void SetCanvasSize(int width, int height) {
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0, width, 0, height, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+}
+
+int main(int argc, char* argv[]) {
+    int windowWidth = 1020;
+    int windowHeight = 840;
+
+    InitRandomizer();
+    loadLeaderboard();
+
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
+    glutInitWindowPosition(50, 50);
+    glutInitWindowSize(windowWidth, windowHeight);
+    glutCreateWindow("Rush Hour - CS07");
+    SetCanvasSize(windowWidth, windowHeight);
+
+    glutDisplayFunc(GameDisplay);
+    glutSpecialFunc(NonPrintableKeys);
+    glutKeyboardFunc(PrintableKeys);
+    glutMouseFunc(MouseClicked);
+    glutPassiveMotionFunc(MouseMoved);
+    glutMotionFunc(MousePressedAndMoved);
+    glutTimerFunc(50, Timer, 0);
+
+    glutMainLoop();
+    return 0;
+}
